@@ -2,7 +2,7 @@ package WildLifeRescue;
 
 public class PriorityCalculator {
 
-
+//Priority= Condition + Whether in immediate danger + No. of animals + (Environmental riskx2)
     public int calculateScore(RescueIncident incident) {
 
         if (incident == null) {
