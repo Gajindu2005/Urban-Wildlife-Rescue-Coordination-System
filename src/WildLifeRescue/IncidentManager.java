@@ -9,9 +9,15 @@ public class IncidentManager {
     private final List<RescueIncident> incidents;
     private final PriorityCalculator calculator;
     private int nextIncidentNumber;
+    private final List<RescueTeam> teams;
+    private final TeamMatcher matcher;
 
     public IncidentManager() {
-        incidents = new ArrayList<>();calculator = new PriorityCalculator();nextIncidentNumber = 1;
+        incidents = new ArrayList<>();
+        calculator = new PriorityCalculator();
+        nextIncidentNumber = 1;
+        teams = new ArrayList<>();
+        matcher = new TeamMatcher();
     }
 
     public String reportIncident(RescueIncident incident) {
@@ -59,7 +65,6 @@ public class IncidentManager {
                 return incident;
             }
         }
-
         throw new IllegalArgumentException("Incident not found: " + id);
     }
 
@@ -68,5 +73,63 @@ public class IncidentManager {
         List<RescueIncident> sorted = new ArrayList<>(incidents);
         sorted.sort((first, second) -> Integer.compare(second.getPriorityScore(), first.getPriorityScore()));
         return sorted;
+    }
+
+    public synchronized void registerRescueTeam(RescueTeam team) {
+        if (team == null) {
+            throw new IllegalArgumentException("Rescue team is required.");
+        }
+
+        for (RescueTeam existingTeam : teams) {
+            if (existingTeam.getTeamID().equalsIgnoreCase(team.getTeamID())) {
+                throw new IllegalArgumentException("Team ID already exists: " + team.getTeamID());
+            }
+        }
+
+        if (team.getStatus() == TeamStatus.OnDuty ||
+                team.getCurrentWorkLoad() != 0) {
+            throw new IllegalArgumentException("A new team must have no active assignments.");
+        }
+
+        teams.add(team);
+    }
+
+    public synchronized List<RescueTeam> viewRescueTeams() {
+        return new ArrayList<>(teams);
+    }
+
+    public synchronized RescueTeam findRescueTeam(String id) {
+
+        if (id == null || id.trim().isEmpty()) {
+            throw new IllegalArgumentException("Team ID is required.");
+        }
+
+        for (RescueTeam team : teams) {
+            if (team.getTeamID().equalsIgnoreCase(id.trim())) {
+                return team;
+            }
+        }
+        throw new IllegalArgumentException("Rescue team not found: " + id);
+    }
+
+    public synchronized List<RescueTeam> searchAvailableTeams(String incidentId) {
+        RescueIncident incident = viewIncident(incidentId);
+        if (incident.getStatus() != IncidentStatus.Pending) {
+            throw new IllegalStateException("Incident is not pending assignment.");
+        }
+        return matcher.findSuitableTeams(incident, teams);
+    }
+
+    public synchronized void assignRescueTeam(String incidentId, String teamId) {
+        RescueIncident incident = viewIncident(incidentId);
+        RescueTeam team = findRescueTeam(teamId);
+        if (incident.getStatus() != IncidentStatus.Pending) {
+            throw new IllegalStateException("Incident is not pending assignment.");
+        }
+
+        if (!matcher.isSuitable(incident, team)) {
+            throw new IllegalStateException("Selected team is not suitable or available.");
+        }
+        incident.assignTeam(team);
     }
 }
