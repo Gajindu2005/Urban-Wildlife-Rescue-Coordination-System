@@ -4,16 +4,25 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class FileManager {
 
-    private final Path teamFile;
+    private final Path TeamFile;
+    private final Path IncidentFile;
 
     private static final String TEAM_HEADER = "teamId,members,animalCategories,equipment,location,operationalStatus,maxCapacity,skills";
+    private static final String INCIDENT_HEADER = "incidentId,animalType,condition,reporterContact,location,numberOfAnimals,immediateDanger,environmentalRisk,requiredSkills,requiredEquipment,priorityScore,priorityLevel,status,assignedTeamId";
 
     public FileManager(String teamFile) {
-        this.teamFile = Path.of(teamFile);
+        this(teamFile, Path.of(teamFile).resolveSibling("incidents.csv").toString());
+    }
+
+    public FileManager(String teamFile, String incidentFile) {
+        this.TeamFile = Path.of(teamFile);
+        this.IncidentFile = Path.of(incidentFile);
     }
 
     public void saveTeams(List<RescueTeam> teams) throws IOException {
@@ -30,19 +39,19 @@ public class FileManager {
             lines.add(csvRow(team.getTeamID(), joinList(team.getTeamMembers()), joinList(team.getAnimalCategories()), joinList(equipmentNames), team.getLocation(), operationalStatus.name(), String.valueOf(team.getMaxCapacity()), joinList(team.getRescueSkills())));
         }
 
-        Files.createDirectories(teamFile.toAbsolutePath().getParent());
-        Files.write(teamFile, lines);
+        Files.createDirectories(TeamFile.toAbsolutePath().getParent());
+        Files.write(TeamFile, lines);
     }
 
     public List<RescueTeam> loadTeams() throws IOException {
 
         List<RescueTeam> teams = new ArrayList<>();
 
-        if (Files.notExists(teamFile)) {
+        if (Files.notExists(TeamFile)) {
             return teams;
         }
 
-        List<String> lines = Files.readAllLines(teamFile);
+        List<String> lines = Files.readAllLines(TeamFile);
         if (lines.isEmpty() || !lines.get(0).equals(TEAM_HEADER)) {
             throw new IOException("Invalid teams CSV header.");
         }
@@ -158,7 +167,7 @@ public class FileManager {
                 closedQuote = false;
 
             }
-            else if (c == '"' && field.length() == 0 && !closedQuote) {
+            else if (c == '"' && field.isEmpty() && !closedQuote) {
                 quoted = true;
 
             }
@@ -177,4 +186,178 @@ public class FileManager {
         fields.add(field.toString());
         return fields;
     }
+
+    public void saveIncidents(List<RescueIncident> incidents) throws IOException {
+        List<String> lines = new ArrayList<>();
+        lines.add(INCIDENT_HEADER);
+
+        for (RescueIncident incident : incidents) {
+            if (incident.getIncidentId() == null || incident.getPriorityLevel() == null) {
+                throw new IllegalArgumentException("Only registered incidents can be saved.");
+            }
+
+            String teamId = "";
+            if (incident.getAssignedTeam() != null) {
+                teamId = incident.getAssignedTeam().getTeamID();
+            }
+
+            lines.add(csvRow(
+                    incident.getIncidentId(),
+                    incident.getAnimal().getAnimalType(),
+                    incident.getAnimal().getCondition().name(),
+                    incident.getReporter().getContactDetails(),
+                    incident.getLocation(),
+                    String.valueOf(incident.getNumberOfAnimals()),
+                    String.valueOf(incident.isImmediateDanger()),
+                    String.valueOf(incident.getEnvironmentalRisk()),
+                    joinList(incident.getRequiredSkills()),
+                    joinList(incident.getRequiredEquipment()),
+                    String.valueOf(incident.getPriorityScore()),
+                    incident.getPriorityLevel().name(),
+                    incident.getStatus().name(),
+                    teamId
+            ));
+        }
+
+        Files.createDirectories(IncidentFile.toAbsolutePath().getParent());
+        Files.write(IncidentFile, lines);
+    }
+
+    private Animal createAnimal(String type, AnimalCondition condition) {
+        switch (type) {
+            case "Bird":
+                return new Bird(condition);
+
+            case "Reptile":
+                return new Reptile(condition);
+
+            case "Mammal":
+                return new Mammal(condition);
+
+            default:
+                throw new IllegalArgumentException("Invalid animal type: " + type);
+        }
+    }
+
+    private boolean parseBoolean(String value) {
+        if (value.equalsIgnoreCase("true")) {
+            return true;
+        }
+        if (value.equalsIgnoreCase("false")) {
+            return false;
+        }
+        throw new IllegalArgumentException("Invalid boolean value: " + value);
+    }
+
+    private RescueTeam findSavedTeam(String id, List<RescueTeam> teams) {
+        if (id.isEmpty()) {
+            return null;
+        }
+        for (RescueTeam team : teams) {
+            if (team.getTeamID().equalsIgnoreCase(id)) {
+                return team;
+            }
+        }
+        throw new IllegalArgumentException("Unknown assigned team: " + id);
+    }
+
+    public List<RescueIncident> loadIncidents(List<RescueTeam> teams) throws IOException {
+
+        List<RescueIncident> incidents = new ArrayList<>();
+        List<IncidentStatus> savedStatuses = new ArrayList<>();
+        List<RescueTeam> savedTeams = new ArrayList<>();
+        Map<RescueTeam, Integer> workloads = new HashMap<>();
+        PriorityCalculator calculator = new PriorityCalculator();
+
+        for (RescueTeam team : teams) {
+            if (team.getCurrentWorkLoad() != 0 || team.getStatus() == TeamStatus.OnDuty) {
+                throw new IllegalArgumentException("Load fresh teams before loading incidents.");
+            }
+        }
+
+        if (Files.notExists(IncidentFile)) {
+            return incidents;
+        }
+
+        List<String> lines = Files.readAllLines(IncidentFile);
+
+        if (lines.isEmpty() || !lines.get(0).equals(INCIDENT_HEADER)) {
+            throw new IOException("Invalid incidents CSV header.");
+        }
+
+        for (int i = 1; i < lines.size(); i++) {
+            if (lines.get(i).isBlank()) {
+                continue;
+            }
+
+            try {
+                List<String> f = parseRow(lines.get(i));
+                if (f.size() != 14) {
+                    throw new IllegalArgumentException("Expected 14 columns.");
+                }
+
+                Animal animal = createAnimal(f.get(1), AnimalCondition.valueOf(f.get(2)));
+
+                RescueIncident incident = new RescueIncident(
+                        animal,
+                        new Reporter(f.get(3)),
+                        f.get(4),
+                        Integer.parseInt(f.get(5)),
+                        parseBoolean(f.get(6)),
+                        Integer.parseInt(f.get(7)),
+                        splitList(f.get(8)),
+                        splitList(f.get(9))
+                );
+
+                incident.setIncidentId(f.get(0));
+
+                for (RescueIncident existing : incidents) {
+                    if (existing.getIncidentId().equalsIgnoreCase(incident.getIncidentId())) {
+                        throw new IllegalArgumentException("Duplicate incident ID: " + incident.getIncidentId());
+                    }
+                }
+
+                int score = Integer.parseInt(f.get(10));
+
+                PriorityLevel level = PriorityLevel.valueOf(f.get(11));
+
+                if (score != calculator.calculateScore(incident) || level != calculator.classifyPriority(score)) {
+                    throw new IllegalArgumentException("Invalid saved priority.");
+                }
+
+                incident.setPriority(score, level);
+
+                IncidentStatus status = IncidentStatus.valueOf(f.get(12));
+
+                RescueTeam team = findSavedTeam(f.get(13), teams);
+
+                if ((status == IncidentStatus.Pending && team != null) || (status != IncidentStatus.Pending && team == null)) {
+                    throw new IllegalArgumentException("Status and team assignment do not match.");
+                }
+
+                if (status == IncidentStatus.Assigned || status == IncidentStatus.InProgress) {
+                    int count = workloads.getOrDefault(team, 0) + 1;
+                    if (team.getStatus() == TeamStatus.Unavailable || count > team.getMaxCapacity()) {
+                        throw new IllegalArgumentException("Invalid active workload for team: " + team.getTeamID());
+                    }
+                    workloads.put(team, count);
+                }
+
+                incidents.add(incident);
+                savedStatuses.add(status);
+                savedTeams.add(team);
+
+            }
+            catch (IllegalArgumentException | IllegalStateException e) {
+                throw new IOException("Invalid incident data at line " + (i + 1) + ": " + e.getMessage(), e);
+            }
+        }
+
+        for (int i = 0; i < incidents.size(); i++) {
+            incidents.get(i).restoreAssignment(savedTeams.get(i), savedStatuses.get(i));
+        }
+
+        return incidents;
+    }
+
 }

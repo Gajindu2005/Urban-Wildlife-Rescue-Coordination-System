@@ -180,6 +180,23 @@ public class RescueIncident {
         }
     }
 
+    // Restore a saved assignment without counting resolved incidents as active.
+    void restoreAssignment(RescueTeam team, IncidentStatus savedStatus) {
+        if (status != IncidentStatus.Pending || assignedTeam != null) {
+            throw new IllegalStateException("Incident already has an assignment.");
+        }
+
+        if (savedStatus == null || (savedStatus == IncidentStatus.Pending && team != null) || (savedStatus != IncidentStatus.Pending && team == null)) {
+            throw new IllegalArgumentException("Invalid saved assignment.");
+        }
+
+        if (savedStatus == IncidentStatus.Assigned || savedStatus == IncidentStatus.InProgress) {
+            team.AddAssignment();
+        }
+        this.assignedTeam = team;
+        this.status = savedStatus;
+    }
+
     public String getIncidentId() {
         return incidentId;
     }
