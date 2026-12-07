@@ -132,4 +132,32 @@ public class IncidentManager {
         }
         incident.assignTeam(team);
     }
+
+    public synchronized void updateIncidentStatus(
+            String incidentId, IncidentStatus newStatus) {
+
+        RescueIncident incident = viewIncident(incidentId);
+
+        incident.updateStatus(newStatus);
+    }
+
+    public synchronized void updateTeamIncidentStatus(String teamId, String incidentId, IncidentStatus newStatus) {
+        RescueTeam team = findRescueTeam(teamId);
+        RescueIncident incident = viewIncident(incidentId);
+        if (incident.getAssignedTeam() != team) {
+            throw new IllegalStateException("This incident is not assigned to your team.");
+        }
+        incident.updateStatus(newStatus);
+    }
+
+    public synchronized List<RescueIncident> viewTeamIncidents(String teamId) {
+        RescueTeam team = findRescueTeam(teamId);
+        List<RescueIncident> teamIncidents = new ArrayList<>();
+        for (RescueIncident incident : viewIncidents()) {
+            if (incident.getAssignedTeam() == team) {
+                teamIncidents.add(incident);
+            }
+        }
+        return teamIncidents;
+    }
 }
