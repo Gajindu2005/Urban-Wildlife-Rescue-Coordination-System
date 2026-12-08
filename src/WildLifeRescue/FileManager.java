@@ -3,6 +3,8 @@ package WildLifeRescue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -39,8 +41,39 @@ public class FileManager {
             lines.add(csvRow(team.getTeamID(), joinList(team.getTeamMembers()), joinList(team.getAnimalCategories()), joinList(equipmentNames), team.getLocation(), operationalStatus.name(), String.valueOf(team.getMaxCapacity()), joinList(team.getRescueSkills())));
         }
 
-        Files.createDirectories(TeamFile.toAbsolutePath().getParent());
-        Files.write(TeamFile, lines);
+        writeCsv(TeamFile, lines);
+    }
+
+    void validateTeamFields(RescueTeam team) {
+        List<String> names = new ArrayList<>();
+        for (Equipment item : team.getEquipments()) {
+            names.add(item.getEquipmentName());
+        }
+        csvRow(team.getTeamID(), team.getLocation(),
+                joinList(team.getTeamMembers()), joinList(team.getAnimalCategories()),
+                joinList(team.getRescueSkills()), joinList(names));
+    }
+
+    void validateIncidentFields(RescueIncident incident) {
+        csvRow(incident.getLocation(), incident.getReporter().getContactDetails(),
+                joinList(incident.getRequiredSkills()), joinList(incident.getRequiredEquipment()));
+    }
+
+    private void writeCsv(Path file, List<String> lines) throws IOException {
+        Path target = file.toAbsolutePath();
+        Files.createDirectories(target.getParent());
+        Path temporary = Files.createTempFile(target.getParent(), "wildlife-", ".tmp");
+        try {
+            Files.write(temporary, lines);
+            try {
+                Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE,
+                        StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(temporary);
+        }
     }
 
     public List<RescueTeam> loadTeams() throws IOException {
@@ -219,8 +252,7 @@ public class FileManager {
             ));
         }
 
-        Files.createDirectories(IncidentFile.toAbsolutePath().getParent());
-        Files.write(IncidentFile, lines);
+        writeCsv(IncidentFile, lines);
     }
 
     private Animal createAnimal(String type, AnimalCondition condition) {
@@ -239,6 +271,7 @@ public class FileManager {
         }
     }
 
+    // Strictly validate a boolean value stored in the CSV.
     private boolean parseBoolean(String value) {
         if (value.equalsIgnoreCase("true")) {
             return true;
@@ -249,6 +282,7 @@ public class FileManager {
         throw new IllegalArgumentException("Invalid boolean value: " + value);
     }
 
+    // Find the existing team object using the saved team ID.
     private RescueTeam findSavedTeam(String id, List<RescueTeam> teams) {
         if (id.isEmpty()) {
             return null;

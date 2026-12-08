@@ -1,23 +1,99 @@
 package WildLifeRescue;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 public class IncidentManager {
 
-    private final List<RescueIncident> incidents;
-    private final PriorityCalculator calculator;
-    private int nextIncidentNumber;
-    private final List<RescueTeam> teams;
-    private final TeamMatcher matcher;
+    private final List<RescueIncident> incidents = new ArrayList<>();
+    private final PriorityCalculator calculator = new PriorityCalculator();
+    private int nextIncidentNumber = 1;
+    private final List<RescueTeam> teams = new ArrayList<>();
+    private final TeamMatcher matcher = new TeamMatcher();
+
+    private final FileManager fileManager;
+    private boolean teamsDirty;
+    private boolean incidentsDirty;
 
     public IncidentManager() {
-        incidents = new ArrayList<>();
-        calculator = new PriorityCalculator();
-        nextIncidentNumber = 1;
-        teams = new ArrayList<>();
-        matcher = new TeamMatcher();
+        fileManager = null;
+    }
+
+    public IncidentManager(FileManager fileManager) throws IOException {
+        if (fileManager == null) {
+            throw new IllegalArgumentException("File manager is required.");
+        }
+        this.fileManager = fileManager;
+        loadData();
+    }
+
+    private void loadData() throws IOException {
+        List<RescueTeam> loadedTeams = fileManager.loadTeams();
+        List<RescueIncident> loadedIncidents = fileManager.loadIncidents(loadedTeams);
+
+        int highestNumber = 0;
+        for (RescueIncident incident : loadedIncidents) {
+            String id = incident.getIncidentId();
+            try {
+                if (!id.matches("INC[0-9]+")) {
+                    throw new IllegalArgumentException("Invalid ID format.");
+                }
+                int number = Integer.parseInt(id.substring(3));
+                if (number <= 0 || number == Integer.MAX_VALUE ||
+                        !id.equals(String.format(Locale.ROOT, "INC%03d", number))) {
+                    throw new IllegalArgumentException("Invalid incident number.");
+                }
+                highestNumber = Math.max(highestNumber, number);
+            } catch (IllegalArgumentException e) {
+                throw new IOException("Invalid saved incident ID: " + id, e);
+            }
+        }
+
+        teams.addAll(loadedTeams);
+        incidents.addAll(loadedIncidents);
+        nextIncidentNumber = highestNumber + 1;
+    }
+
+    public synchronized void saveData() {
+        if (fileManager == null) {
+            return;
+        }
+        try {
+            if (teamsDirty) {
+                fileManager.saveTeams(teams);
+                teamsDirty = false;
+            }
+            if (incidentsDirty) {
+                fileManager.saveIncidents(incidents);
+                incidentsDirty = false;
+            }
+        } catch (IOException | IllegalArgumentException e) {
+            throw new IllegalStateException(
+                    "Change exists in memory but could not be saved. " +
+                            "Retry saveData() before making more changes: " + e.getMessage(), e);
+        }
+    }
+
+    private void ensureSaved() {
+        if (teamsDirty || incidentsDirty) {
+            throw new IllegalStateException("Unsaved changes exist. Retry saveData() first.");
+        }
+    }
+
+    private void saveTeamChanges() {
+        if (fileManager != null) {
+            teamsDirty = true;
+            saveData();
+        }
+    }
+
+    private void saveIncidentChanges() {
+        if (fileManager != null) {
+            incidentsDirty = true;
+            saveData();
+        }
     }
 
     public String reportIncident(RescueIncident incident) {
@@ -25,13 +101,18 @@ public class IncidentManager {
     }
 
     private synchronized String commitIncident(RescueIncident incident) {
+        ensureSaved();
         validateIncident(incident);
+        if (fileManager != null) {
+            fileManager.validateIncidentFields(incident);
+        }
         int score = calculator.calculateScore(incident);
         PriorityLevel level = calculator.classifyPriority(score);
         String id = generateIncidentId();
         incident.setIncidentId(id);
         incident.setPriority(score, level);
         incidents.add(incident);
+        saveIncidentChanges();
         return id;
     }
 
@@ -50,6 +131,9 @@ public class IncidentManager {
     }
 
     private String generateIncidentId() {
+        if (nextIncidentNumber == Integer.MAX_VALUE) {
+            throw new IllegalStateException("Incident ID limit reached.");
+        }
         String id = String.format(Locale.ROOT, "INC%03d", nextIncidentNumber);
         nextIncidentNumber++;
         return id;
@@ -76,6 +160,7 @@ public class IncidentManager {
     }
 
     public synchronized void registerRescueTeam(RescueTeam team) {
+        ensureSaved();
         if (team == null) {
             throw new IllegalArgumentException("Rescue team is required.");
         }
@@ -91,7 +176,11 @@ public class IncidentManager {
             throw new IllegalArgumentException("A new team must have no active assignments.");
         }
 
+        if (fileManager != null) {
+            fileManager.validateTeamFields(team);
+        }
         teams.add(team);
+        saveTeamChanges();
     }
 
     public synchronized List<RescueTeam> viewRescueTeams() {
@@ -121,6 +210,7 @@ public class IncidentManager {
     }
 
     public synchronized void assignRescueTeam(String incidentId, String teamId) {
+        ensureSaved();
         RescueIncident incident = viewIncident(incidentId);
         RescueTeam team = findRescueTeam(teamId);
         if (incident.getStatus() != IncidentStatus.Pending) {
@@ -131,23 +221,28 @@ public class IncidentManager {
             throw new IllegalStateException("Selected team is not suitable or available.");
         }
         incident.assignTeam(team);
+        saveIncidentChanges();
     }
 
     public synchronized void updateIncidentStatus(
             String incidentId, IncidentStatus newStatus) {
+        ensureSaved();
 
         RescueIncident incident = viewIncident(incidentId);
 
         incident.updateStatus(newStatus);
+        saveIncidentChanges();
     }
 
     public synchronized void updateTeamIncidentStatus(String teamId, String incidentId, IncidentStatus newStatus) {
+        ensureSaved();
         RescueTeam team = findRescueTeam(teamId);
         RescueIncident incident = viewIncident(incidentId);
         if (incident.getAssignedTeam() != team) {
             throw new IllegalStateException("This incident is not assigned to your team.");
         }
         incident.updateStatus(newStatus);
+        saveIncidentChanges();
     }
 
     public synchronized List<RescueIncident> viewTeamIncidents(String teamId) {
