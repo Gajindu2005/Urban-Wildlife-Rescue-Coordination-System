@@ -255,4 +255,9 @@ public class IncidentManager {
         }
         return teamIncidents;
     }
+
+    public synchronized String generateRescueReport() {
+        RescueReportGenerator generator = new RescueReportGenerator();
+        return generator.generate(viewIncidents());
+    }
 }

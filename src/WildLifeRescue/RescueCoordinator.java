@@ -1,6 +1,8 @@
 package WildLifeRescue;
 
 import java.util.List;
+import java.io.IOException;
+import java.nio.file.Path;
 
 public class RescueCoordinator {
 
@@ -65,5 +67,17 @@ public class RescueCoordinator {
 
     public String getName() {
         return name;
+    }
+
+    public String previewRescueReport() {
+
+        return manager.generateRescueReport();
+    }
+
+    public Path generateRescueReport(Path directory) throws IOException {
+
+        RescueReportGenerator generator = new RescueReportGenerator();
+
+        return generator.saveReport(manager.generateRescueReport(), directory);
     }
 }
