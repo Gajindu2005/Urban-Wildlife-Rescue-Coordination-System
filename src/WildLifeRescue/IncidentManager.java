@@ -17,10 +17,12 @@ public class IncidentManager {
     private boolean teamsDirty;
     private boolean incidentsDirty;
 
+    // In-memory mode for previous tests
     public IncidentManager() {
         fileManager = null;
     }
 
+    // Persistent mode for the application
     public IncidentManager(FileManager fileManager) throws IOException {
         if (fileManager == null) {
             throw new IllegalArgumentException("File manager is required.");
@@ -56,6 +58,7 @@ public class IncidentManager {
         nextIncidentNumber = highestNumber + 1;
     }
 
+    // Retry pending writes after a storage failure.
     public synchronized void saveData() {
         if (fileManager == null) {
             return;
@@ -97,17 +100,19 @@ public class IncidentManager {
     }
 
     public String reportIncident(RescueIncident incident) {
-        return commitIncident(incident);
+        // Calculate from the incident's unchanged request fields, outside the lock.
+        int score = calculator.calculateScore(incident);
+        PriorityLevel level = calculator.classifyPriority(score);
+        return commitIncident(incident, score, level);
     }
 
-    private synchronized String commitIncident(RescueIncident incident) {
+    private synchronized String commitIncident(RescueIncident incident,
+                                               int score, PriorityLevel level) {
         ensureSaved();
         validateIncident(incident);
         if (fileManager != null) {
             fileManager.validateIncidentFields(incident);
         }
-        int score = calculator.calculateScore(incident);
-        PriorityLevel level = calculator.classifyPriority(score);
         String id = generateIncidentId();
         incident.setIncidentId(id);
         incident.setPriority(score, level);
@@ -256,8 +261,37 @@ public class IncidentManager {
         return teamIncidents;
     }
 
+    // Take a stable snapshot, then perform matching outside the manager lock.
+    public List<String> searchAvailableTeamIds(String incidentId) {
+        RescueIncident incident;
+        List<RescueTeam> snapshots = new ArrayList<>();
+
+        synchronized (this) {
+            incident = viewIncident(incidentId);
+            if (incident.getStatus() != IncidentStatus.Pending) {
+                throw new IllegalStateException("Incident is not pending assignment.");
+            }
+            for (RescueTeam team : teams) {
+                if (team.isAvailable()) {
+                    // A matching-only copy: capacity represents free slots.
+                    snapshots.add(new RescueTeam(
+                            team.getTeamID(), team.getTeamMembers(),
+                            team.getAnimalCategories(), team.getEquipments(),
+                            team.getLocation(), TeamStatus.Available,
+                            team.getMaxCapacity() - team.getCurrentWorkLoad(),
+                            team.getRescueSkills()));
+                }
+            }
+        }
+
+        List<String> ids = new ArrayList<>();
+        for (RescueTeam team : matcher.findSuitableTeams(incident, snapshots)) {
+            ids.add(team.getTeamID());
+        }
+        return ids;
+    }
+
     public synchronized String generateRescueReport() {
-        RescueReportGenerator generator = new RescueReportGenerator();
-        return generator.generate(viewIncidents());
+        return new RescueReportGenerator().generate(viewIncidents());
     }
 }
