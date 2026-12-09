@@ -43,27 +43,38 @@ public class RescueTeam {
             }
         }
 
-        this.TeamID = TeamID.trim();
+        this.TeamID = InputValidator.requiredText(TeamID, "Team ID");
         this.TeamMembers = validateStringList(TeamMembers, "Team members");
-        this.AnimalCategories = validateStringList(AnimalCategories, "Animal categories");
+        this.AnimalCategories = new ArrayList<>();
+
+        for (String category : validateStringList(AnimalCategories, "Animal categories")) {
+
+            String normalized = InputValidator.animalCategory(category);
+
+            if (this.AnimalCategories.contains(normalized)) {
+                throw new IllegalArgumentException("Duplicate animal category: " + normalized);
+            }
+            this.AnimalCategories.add(normalized);
+        }
+
         this.RescueSkills = validateStringList(Skills, "Rescue Skills");
         this.Equipments = new ArrayList<>(Equipments);
-        this.Location = Location.trim();
+        this.Location = InputValidator.requiredText(Location, "Location");
         this.Status = Status;
         this.MaxCapacity = MaxCapacity;
         this.CurrentWorkLoad = 0;
     }
 
     private List<String> validateStringList(List<String> items, String fieldName) {
+
         if (items == null || items.isEmpty()) {
-            throw new IllegalArgumentException(fieldName + " cannot be empty");
+            throw new IllegalArgumentException(fieldName + " cannot be empty.");
         }
+
         List<String> validated = new ArrayList<>();
+
         for (String item : items) {
-            if (item == null || item.trim().isEmpty()) {
-                throw new IllegalArgumentException(fieldName + " cannot contain empty values");
-            }
-            validated.add(item.trim());
+            validated.add(InputValidator.listItem(item, fieldName));
         }
         return validated;
     }

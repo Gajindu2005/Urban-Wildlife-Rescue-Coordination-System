@@ -54,9 +54,10 @@ public class RescueIncident {
             );
         }
 
+        InputValidator.animalCategory(animal.getAnimalType());
         this.animal = animal;
         this.reporter = reporter;
-        this.location = location.trim();
+        this.location = InputValidator.requiredText(location, "Incident location");
         this.numberOfAnimals = count;
         this.immediateDanger = danger;
         this.environmentalRisk = risk;
@@ -74,26 +75,15 @@ public class RescueIncident {
     private List<String> validateRequirements(List<String> requirements) {
 
         if (requirements == null) {
-            throw new IllegalArgumentException(
-                    "Requirements list cannot be null."
-            );
+            throw new IllegalArgumentException("Requirements list cannot be null.");
         }
 
         List<String> validated = new ArrayList<>();
 
         for (String requirement : requirements) {
 
-            if (requirement == null ||
-                    requirement.trim().isEmpty()) {
-
-                throw new IllegalArgumentException(
-                        "Requirement cannot be empty."
-                );
-            }
-
-            validated.add(requirement.trim());
+            validated.add(InputValidator.listItem(requirement, "Requirement"));
         }
-
         return validated;
     }
 
@@ -116,10 +106,8 @@ public class RescueIncident {
 
     void setPriority(int score, PriorityLevel level) {
 
-        if (score < 0 || level == null) {
-            throw new IllegalArgumentException(
-                    "Invalid priority information."
-            );
+        if (level == null || level != new PriorityCalculator().classifyPriority(score)) {
+            throw new IllegalArgumentException("Invalid priority information.");
         }
 
         this.priorityScore = score;
