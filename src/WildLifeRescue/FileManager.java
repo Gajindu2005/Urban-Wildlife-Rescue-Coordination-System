@@ -387,29 +387,6 @@ public class FileManager {
                     }
                     workloads.put(team, count);
                 }
-                if (status == IncidentStatus.Assigned || status == IncidentStatus.InProgress) {
-
-                    if (!team.CanHandle(
-                            incident.getAnimal().getAnimalType()) ||
-                            !team.HasSkills(incident.getRequiredSkills()) ||
-                            !team.HasEquipment(incident.getRequiredEquipment())) {
-
-                        throw new IllegalArgumentException("Saved team does not meet incident requirements: " + team.getTeamID());
-                    }
-
-                    int count = workloads.getOrDefault(team, 0) + 1;
-
-                    if (team.getStatus() == TeamStatus.Unavailable || count > team.getMaxCapacity()) {
-
-                        throw new IllegalArgumentException("Invalid active workload for team: " + team.getTeamID());
-                    }
-
-                    workloads.put(team, count);
-                }
-
-                incidents.add(incident);
-                savedStatuses.add(status);
-                savedTeams.add(team);
 
                 incidents.add(incident);
                 savedStatuses.add(status);
