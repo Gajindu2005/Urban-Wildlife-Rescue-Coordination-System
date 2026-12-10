@@ -13,15 +13,15 @@ public class RescueCoordinator {
     public RescueCoordinator(String coordinatorId, String name, IncidentManager manager) {
 
         if (coordinatorId == null || coordinatorId.trim().isEmpty()) {
-            throw new IllegalArgumentException("Coordinator ID is required.");
+            throw new InvalidInputException("Coordinator ID is required.");
         }
 
         if (name == null || name.trim().isEmpty()) {
-            throw new IllegalArgumentException("Coordinator name is required.");
+            throw new InvalidInputException("Coordinator name is required.");
         }
 
         if (manager == null) {
-            throw new IllegalArgumentException("Incident manager is required.");
+            throw new InvalidInputException("Incident manager is required.");
         }
 
         this.coordinatorId = coordinatorId.trim();

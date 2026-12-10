@@ -25,31 +25,31 @@ public class RescueIncident {
     public RescueIncident(Animal animal, Reporter reporter, String location, int count, boolean danger, int risk, List<String> skills, List<String> equipment) {
 
         if (animal == null) {
-            throw new IllegalArgumentException(
+            throw new InvalidInputException(
                     "Animal information is required."
             );
         }
 
         if (reporter == null) {
-            throw new IllegalArgumentException(
+            throw new InvalidInputException(
                     "Reporter information is required."
             );
         }
 
         if (location == null || location.trim().isEmpty()) {
-            throw new IllegalArgumentException(
+            throw new InvalidInputException(
                     "Incident location is required."
             );
         }
 
         if (count <= 0) {
-            throw new IllegalArgumentException(
+            throw new InvalidInputException(
                     "Number of animals must be greater than zero."
             );
         }
 
         if (risk < 0 || risk > 3) {
-            throw new IllegalArgumentException(
+            throw new InvalidInputException(
                     "Environmental risk must be between 0 and 3."
             );
         }
@@ -75,7 +75,7 @@ public class RescueIncident {
     private List<String> validateRequirements(List<String> requirements) {
 
         if (requirements == null) {
-            throw new IllegalArgumentException("Requirements list cannot be null.");
+            throw new InvalidInputException("Requirements list cannot be null.");
         }
 
         List<String> validated = new ArrayList<>();
@@ -90,13 +90,13 @@ public class RescueIncident {
     void setIncidentId(String id) {
 
         if (id == null || id.trim().isEmpty()) {
-            throw new IllegalArgumentException(
+            throw new InvalidInputException(
                     "Incident ID is required."
             );
         }
 
         if (incidentId != null) {
-            throw new IllegalStateException(
+            throw new WildlifeRescueException(
                     "Incident ID cannot be changed."
             );
         }
@@ -107,7 +107,7 @@ public class RescueIncident {
     void setPriority(int score, PriorityLevel level) {
 
         if (level == null || level != new PriorityCalculator().classifyPriority(score)) {
-            throw new IllegalArgumentException("Invalid priority information.");
+            throw new InvalidInputException("Invalid priority information.");
         }
 
         this.priorityScore = score;
@@ -117,19 +117,19 @@ public class RescueIncident {
     void assignTeam(RescueTeam team) {
 
         if (team == null) {
-            throw new IllegalArgumentException(
+            throw new InvalidInputException(
                     "Rescue team is required."
             );
         }
 
         if (status != IncidentStatus.Pending) {
-            throw new IllegalStateException(
+            throw new TeamAssignmentException(
                     "Incident is not pending assignment."
             );
         }
 
         if (!team.isAvailable()) {
-            throw new IllegalStateException(
+            throw new TeamAssignmentException(
                     "Rescue team is not available."
             );
         }
@@ -142,7 +142,7 @@ public class RescueIncident {
     void updateStatus(IncidentStatus newStatus) {
 
         if (newStatus == null) {
-            throw new IllegalArgumentException(
+            throw new InvalidInputException(
                     "Incident status is required."
             );
         }
@@ -162,7 +162,7 @@ public class RescueIncident {
 
         } else {
 
-            throw new IllegalStateException(
+            throw new WildlifeRescueException(
                     "Invalid incident status transition."
             );
         }
@@ -171,11 +171,11 @@ public class RescueIncident {
     // Restore a saved assignment without counting resolved incidents as active.
     void restoreAssignment(RescueTeam team, IncidentStatus savedStatus) {
         if (status != IncidentStatus.Pending || assignedTeam != null) {
-            throw new IllegalStateException("Incident already has an assignment.");
+            throw new TeamAssignmentException("Incident already has an assignment.");
         }
 
         if (savedStatus == null || (savedStatus == IncidentStatus.Pending && team != null) || (savedStatus != IncidentStatus.Pending && team == null)) {
-            throw new IllegalArgumentException("Invalid saved assignment.");
+            throw new InvalidInputException("Invalid saved assignment.");
         }
 
         if (savedStatus == IncidentStatus.Assigned || savedStatus == IncidentStatus.InProgress) {

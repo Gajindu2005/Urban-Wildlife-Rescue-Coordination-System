@@ -59,7 +59,23 @@ public class FileManager {
                 joinList(incident.getRequiredSkills()), joinList(incident.getRequiredEquipment()));
     }
 
+    private List<String> readCsv(Path file) throws IOException {
+        try {
+            return Files.readAllLines(file);
+        } catch (IOException e) {
+            throw new FileOperationException("Could not read CSV: " + file, e);
+        }
+    }
+
     private void writeCsv(Path file, List<String> lines) throws IOException {
+        try {
+            writeCsvInternal(file, lines);
+        } catch (IOException e) {
+            throw new FileOperationException("Could not write CSV: " + file, e);
+        }
+    }
+
+    private void writeCsvInternal(Path file, List<String> lines) throws IOException {
         Path target = file.toAbsolutePath();
         Files.createDirectories(target.getParent());
         Path temporary = Files.createTempFile(target.getParent(), "wildlife-", ".tmp");
@@ -84,9 +100,9 @@ public class FileManager {
             return teams;
         }
 
-        List<String> lines = Files.readAllLines(TeamFile);
+        List<String> lines = readCsv(TeamFile);
         if (lines.isEmpty() || !lines.get(0).equals(TEAM_HEADER)) {
-            throw new IOException("Invalid teams CSV header.");
+            throw new FileOperationException("Invalid teams CSV header.");
         }
 
         for (int i = 1; i < lines.size(); i++) {
@@ -97,7 +113,7 @@ public class FileManager {
             try {
                 List<String> f = parseRow(lines.get(i));
                 if (f.size() != 8) {
-                    throw new IllegalArgumentException("Expected 8 columns.");
+                    throw new InvalidInputException("Expected 8 columns.");
                 }
 
                 List<Equipment> equipment = new ArrayList<>();
@@ -108,21 +124,21 @@ public class FileManager {
                 TeamStatus status = TeamStatus.valueOf(f.get(5));
 
                 if (status == TeamStatus.OnDuty) {
-                    throw new IllegalArgumentException("Invalid operational status.");
+                    throw new InvalidInputException("Invalid operational status.");
                 }
 
                 RescueTeam team = new RescueTeam(f.get(0), splitList(f.get(1)), splitList(f.get(2)), equipment, f.get(4), status, Integer.parseInt(f.get(6)), splitList(f.get(7)));
 
                 for (RescueTeam existing : teams) {
                     if (existing.getTeamID().equalsIgnoreCase(team.getTeamID())) {
-                        throw new IllegalArgumentException("Duplicate team ID: " + team.getTeamID());
+                        throw new DuplicateIdException("Duplicate team ID: " + team.getTeamID());
                     }
                 }
                 teams.add(team);
 
             }
             catch (IllegalArgumentException e) {
-                throw new IOException("Invalid team data at line " + (i + 1) + ": " + e.getMessage(), e);
+                throw new FileOperationException("Invalid team data at line " + (i + 1) + ": " + e.getMessage(), e);
             }
         }
 
@@ -132,7 +148,7 @@ public class FileManager {
     private String joinList(List<String> values) {
         for (String value : values) {
             if (value == null || value.isBlank() || value.contains("|")) {
-                throw new IllegalArgumentException("List items must be non-empty and cannot contain |.");
+                throw new InvalidInputException("List items must be non-empty and cannot contain |.");
             }
         }
         return String.join("|", values);
@@ -148,7 +164,7 @@ public class FileManager {
         for (String item : items) {
 
             if (item.isBlank()) {
-                throw new IllegalArgumentException("Empty list item.");
+                throw new InvalidInputException("Empty list item.");
             }
         }
         return items;
@@ -159,7 +175,7 @@ public class FileManager {
         List<String> escaped = new ArrayList<>();
         for (String field : fields) {
             if (field.contains("\n") || field.contains("\r")) {
-                throw new IllegalArgumentException("CSV fields cannot contain line breaks.");
+                throw new InvalidInputException("CSV fields cannot contain line breaks.");
             }
 
             escaped.add("\"" + field.replace("\"", "\"\"") + "\"");
@@ -205,7 +221,7 @@ public class FileManager {
 
             }
             else if (c == '"' || closedQuote) {
-                throw new IllegalArgumentException("Invalid CSV quotation.");
+                throw new InvalidInputException("Invalid CSV quotation.");
 
             }
             else {
@@ -214,7 +230,7 @@ public class FileManager {
         }
 
         if (quoted) {
-            throw new IllegalArgumentException("Unclosed CSV quote.");
+            throw new InvalidInputException("Unclosed CSV quote.");
         }
         fields.add(field.toString());
         return fields;
@@ -226,7 +242,7 @@ public class FileManager {
 
         for (RescueIncident incident : incidents) {
             if (incident.getIncidentId() == null || incident.getPriorityLevel() == null) {
-                throw new IllegalArgumentException("Only registered incidents can be saved.");
+                throw new InvalidInputException("Only registered incidents can be saved.");
             }
 
             String teamId = "";
@@ -269,7 +285,7 @@ public class FileManager {
                 return new Mammal(condition);
 
             default:
-                throw new IllegalArgumentException("Invalid animal type: " + type);
+                throw new InvalidInputException("Invalid animal type: " + type);
         }
     }
 
@@ -281,7 +297,7 @@ public class FileManager {
         if (value.equalsIgnoreCase("false")) {
             return false;
         }
-        throw new IllegalArgumentException("Invalid boolean value: " + value);
+        throw new InvalidInputException("Invalid boolean value: " + value);
     }
 
     // Find the existing team object using the saved team ID.
@@ -294,7 +310,7 @@ public class FileManager {
                 return team;
             }
         }
-        throw new IllegalArgumentException("Unknown assigned team: " + id);
+        throw new InvalidInputException("Unknown assigned team: " + id);
     }
 
     public List<RescueIncident> loadIncidents(List<RescueTeam> teams) throws IOException {
@@ -307,7 +323,7 @@ public class FileManager {
 
         for (RescueTeam team : teams) {
             if (team.getCurrentWorkLoad() != 0 || team.getStatus() == TeamStatus.OnDuty) {
-                throw new IllegalArgumentException("Load fresh teams before loading incidents.");
+                throw new InvalidInputException("Load fresh teams before loading incidents.");
             }
         }
 
@@ -315,10 +331,10 @@ public class FileManager {
             return incidents;
         }
 
-        List<String> lines = Files.readAllLines(IncidentFile);
+        List<String> lines = readCsv(IncidentFile);
 
         if (lines.isEmpty() || !lines.get(0).equals(INCIDENT_HEADER)) {
-            throw new IOException("Invalid incidents CSV header.");
+            throw new FileOperationException("Invalid incidents CSV header.");
         }
 
         for (int i = 1; i < lines.size(); i++) {
@@ -329,7 +345,7 @@ public class FileManager {
             try {
                 List<String> f = parseRow(lines.get(i));
                 if (f.size() != 14) {
-                    throw new IllegalArgumentException("Expected 14 columns.");
+                    throw new InvalidInputException("Expected 14 columns.");
                 }
 
                 Animal animal = createAnimal(f.get(1), AnimalCondition.valueOf(f.get(2)));
@@ -349,7 +365,7 @@ public class FileManager {
 
                 for (RescueIncident existing : incidents) {
                     if (existing.getIncidentId().equalsIgnoreCase(incident.getIncidentId())) {
-                        throw new IllegalArgumentException("Duplicate incident ID: " + incident.getIncidentId());
+                        throw new DuplicateIdException("Duplicate incident ID: " + incident.getIncidentId());
                     }
                 }
 
@@ -358,7 +374,7 @@ public class FileManager {
                 PriorityLevel level = PriorityLevel.valueOf(f.get(11));
 
                 if (score != calculator.calculateScore(incident) || level != calculator.classifyPriority(score)) {
-                    throw new IllegalArgumentException("Invalid saved priority.");
+                    throw new InvalidInputException("Invalid saved priority.");
                 }
 
                 incident.setPriority(score, level);
@@ -368,7 +384,7 @@ public class FileManager {
                 RescueTeam team = findSavedTeam(f.get(13), teams);
 
                 if ((status == IncidentStatus.Pending && team != null) || (status != IncidentStatus.Pending && team == null)) {
-                    throw new IllegalArgumentException("Status and team assignment do not match.");
+                    throw new InvalidInputException("Status and team assignment do not match.");
                 }
 
                 if (status == IncidentStatus.Assigned || status == IncidentStatus.InProgress) {
@@ -377,13 +393,13 @@ public class FileManager {
                             !team.HasSkills(incident.getRequiredSkills()) ||
                             !team.HasEquipment(incident.getRequiredEquipment())) {
 
-                        throw new IllegalArgumentException("Saved team does not meet incident requirements: " + team.getTeamID());
+                        throw new InvalidInputException("Saved team does not meet incident requirements: " + team.getTeamID());
                     }
 
                     int count = workloads.getOrDefault(team, 0) + 1;
 
                     if (team.getStatus() == TeamStatus.Unavailable || count > team.getMaxCapacity()) {
-                        throw new IllegalArgumentException("Invalid active workload for team: " + team.getTeamID());
+                        throw new InvalidInputException("Invalid active workload for team: " + team.getTeamID());
                     }
                     workloads.put(team, count);
                 }
@@ -394,7 +410,7 @@ public class FileManager {
 
             }
             catch (IllegalArgumentException | IllegalStateException e) {
-                throw new IOException("Invalid incident data at line " + (i + 1) + ": " + e.getMessage(), e);
+                throw new FileOperationException("Invalid incident data at line " + (i + 1) + ": " + e.getMessage(), e);
             }
         }
 

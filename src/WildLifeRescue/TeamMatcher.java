@@ -8,7 +8,7 @@ public class TeamMatcher {
     public boolean isSuitable(RescueIncident incident, RescueTeam team) {
 
         if (incident == null || team == null) {
-            throw new IllegalArgumentException("Incident and rescue team are required.");
+            throw new InvalidInputException("Incident and rescue team are required.");
         }
 
         return team.isAvailable() && team.CanHandle(incident.getAnimal().getAnimalType()) && team.HasSkills(incident.getRequiredSkills()) && team.HasEquipment(incident.getRequiredEquipment());
@@ -19,7 +19,7 @@ public class TeamMatcher {
             List<RescueTeam> teams) {
 
         if (incident == null || teams == null) {
-            throw new IllegalArgumentException("Incident and team list are required.");
+            throw new InvalidInputException("Incident and team list are required.");
         }
 
         List<RescueTeam> suitableTeams = new ArrayList<>();

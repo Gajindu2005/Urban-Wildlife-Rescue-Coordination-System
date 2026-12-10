@@ -14,7 +14,7 @@ public class ConcurrentRescueProcessor implements AutoCloseable {
     public ConcurrentRescueProcessor(IncidentManager manager, int workers) {
 
         if (manager == null || workers <= 0) {
-            throw new IllegalArgumentException("Manager and positive worker count required.");
+            throw new InvalidInputException("Manager and positive worker count required.");
         }
 
         this.manager = manager;

@@ -9,11 +9,11 @@ public final class InputValidator {
     public static String requiredText(String value, String field) {
 
         if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(field + " cannot be empty.");
+            throw new InvalidInputException(field + " cannot be empty.");
         }
 
         if (value.contains("\n") || value.contains("\r")) {
-            throw new IllegalArgumentException(field + " cannot contain line breaks.");
+            throw new InvalidInputException(field + " cannot contain line breaks.");
         }
 
         return value.trim();
@@ -24,7 +24,7 @@ public final class InputValidator {
         String cleaned = requiredText(value, field);
 
         if (cleaned.contains("|")) {
-            throw new IllegalArgumentException(field + " cannot contain |.");
+            throw new InvalidInputException(field + " cannot contain |.");
         }
         return cleaned;
     }
@@ -45,6 +45,6 @@ public final class InputValidator {
             return "Mammal";
         }
 
-        throw new IllegalArgumentException("Invalid animal category: " + category);
+        throw new InvalidInputException("Invalid animal category: " + category);
     }
 }

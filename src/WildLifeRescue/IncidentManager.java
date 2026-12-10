@@ -25,7 +25,7 @@ public class IncidentManager {
     // Persistent mode for the application
     public IncidentManager(FileManager fileManager) throws IOException {
         if (fileManager == null) {
-            throw new IllegalArgumentException("File manager is required.");
+            throw new InvalidInputException("File manager is required.");
         }
         this.fileManager = fileManager;
         loadData();
@@ -40,16 +40,16 @@ public class IncidentManager {
             String id = incident.getIncidentId();
             try {
                 if (!id.matches("INC[0-9]+")) {
-                    throw new IllegalArgumentException("Invalid ID format.");
+                    throw new InvalidInputException("Invalid ID format.");
                 }
                 int number = Integer.parseInt(id.substring(3));
                 if (number <= 0 || number == Integer.MAX_VALUE ||
                         !id.equals(String.format(Locale.ROOT, "INC%03d", number))) {
-                    throw new IllegalArgumentException("Invalid incident number.");
+                    throw new InvalidInputException("Invalid incident number.");
                 }
                 highestNumber = Math.max(highestNumber, number);
             } catch (IllegalArgumentException e) {
-                throw new IOException("Invalid saved incident ID: " + id, e);
+                throw new FileOperationException("Invalid saved incident ID: " + id, e);
             }
         }
 
@@ -73,7 +73,7 @@ public class IncidentManager {
                 incidentsDirty = false;
             }
         } catch (IOException | IllegalArgumentException e) {
-            throw new IllegalStateException(
+            throw new WildlifeRescueException(
                     "Change exists in memory but could not be saved. " +
                             "Retry saveData() before making more changes: " + e.getMessage(), e);
         }
@@ -81,7 +81,7 @@ public class IncidentManager {
 
     private void ensureSaved() {
         if (teamsDirty || incidentsDirty) {
-            throw new IllegalStateException("Unsaved changes exist. Retry saveData() first.");
+            throw new WildlifeRescueException("Unsaved changes exist. Retry saveData() first.");
         }
     }
 
@@ -123,21 +123,21 @@ public class IncidentManager {
 
     private void validateIncident(RescueIncident incident) {
         if (incident == null) {
-            throw new IllegalArgumentException("Incident cannot be null.");
+            throw new InvalidInputException("Incident cannot be null.");
         }
 
         if (incident.getIncidentId() != null) {
-            throw new IllegalStateException("Incident has already been registered or has an ID.");
+            throw new WildlifeRescueException("Incident has already been registered or has an ID.");
         }
 
         if (incident.getStatus() != IncidentStatus.Pending) {
-            throw new IllegalStateException("New incidents must be pending assignment.");
+            throw new WildlifeRescueException("New incidents must be pending assignment.");
         }
     }
 
     private String generateIncidentId() {
         if (nextIncidentNumber == Integer.MAX_VALUE) {
-            throw new IllegalStateException("Incident ID limit reached.");
+            throw new WildlifeRescueException("Incident ID limit reached.");
         }
         String id = String.format(Locale.ROOT, "INC%03d", nextIncidentNumber);
         nextIncidentNumber++;
@@ -146,7 +146,7 @@ public class IncidentManager {
 
     public synchronized RescueIncident viewIncident(String id) {
         if (id == null || id.trim().isEmpty()) {
-            throw new IllegalArgumentException("Incident ID is required.");
+            throw new InvalidInputException("Incident ID is required.");
         }
 
         for (RescueIncident incident : incidents) {
@@ -154,7 +154,7 @@ public class IncidentManager {
                 return incident;
             }
         }
-        throw new IllegalArgumentException("Incident not found: " + id);
+        throw new InvalidInputException("Incident not found: " + id);
     }
 
     public synchronized List<RescueIncident> viewIncidents() {
@@ -167,18 +167,18 @@ public class IncidentManager {
     public synchronized void registerRescueTeam(RescueTeam team) {
         ensureSaved();
         if (team == null) {
-            throw new IllegalArgumentException("Rescue team is required.");
+            throw new InvalidInputException("Rescue team is required.");
         }
 
         for (RescueTeam existingTeam : teams) {
             if (existingTeam.getTeamID().equalsIgnoreCase(team.getTeamID())) {
-                throw new IllegalArgumentException("Team ID already exists: " + team.getTeamID());
+                throw new DuplicateIdException("Team ID already exists: " + team.getTeamID());
             }
         }
 
         if (team.getStatus() == TeamStatus.OnDuty ||
                 team.getCurrentWorkLoad() != 0) {
-            throw new IllegalArgumentException("A new team must have no active assignments.");
+            throw new InvalidInputException("A new team must have no active assignments.");
         }
 
         if (fileManager != null) {
@@ -195,7 +195,7 @@ public class IncidentManager {
     public synchronized RescueTeam findRescueTeam(String id) {
 
         if (id == null || id.trim().isEmpty()) {
-            throw new IllegalArgumentException("Team ID is required.");
+            throw new InvalidInputException("Team ID is required.");
         }
 
         for (RescueTeam team : teams) {
@@ -203,13 +203,13 @@ public class IncidentManager {
                 return team;
             }
         }
-        throw new IllegalArgumentException("Rescue team not found: " + id);
+        throw new InvalidInputException("Rescue team not found: " + id);
     }
 
     public synchronized List<RescueTeam> searchAvailableTeams(String incidentId) {
         RescueIncident incident = viewIncident(incidentId);
         if (incident.getStatus() != IncidentStatus.Pending) {
-            throw new IllegalStateException("Incident is not pending assignment.");
+            throw new TeamAssignmentException("Incident is not pending assignment.");
         }
         return matcher.findSuitableTeams(incident, teams);
     }
@@ -219,11 +219,11 @@ public class IncidentManager {
         RescueIncident incident = viewIncident(incidentId);
         RescueTeam team = findRescueTeam(teamId);
         if (incident.getStatus() != IncidentStatus.Pending) {
-            throw new IllegalStateException("Incident is not pending assignment.");
+            throw new TeamAssignmentException("Incident is not pending assignment.");
         }
 
         if (!matcher.isSuitable(incident, team)) {
-            throw new IllegalStateException("Selected team is not suitable or available.");
+            throw new TeamAssignmentException("Selected team is not suitable or available.");
         }
         incident.assignTeam(team);
         saveIncidentChanges();
@@ -244,7 +244,7 @@ public class IncidentManager {
         RescueTeam team = findRescueTeam(teamId);
         RescueIncident incident = viewIncident(incidentId);
         if (incident.getAssignedTeam() != team) {
-            throw new IllegalStateException("This incident is not assigned to your team.");
+            throw new TeamAssignmentException("This incident is not assigned to your team.");
         }
         incident.updateStatus(newStatus);
         saveIncidentChanges();
@@ -269,7 +269,7 @@ public class IncidentManager {
         synchronized (this) {
             incident = viewIncident(incidentId);
             if (incident.getStatus() != IncidentStatus.Pending) {
-                throw new IllegalStateException("Incident is not pending assignment.");
+                throw new TeamAssignmentException("Incident is not pending assignment.");
             }
             for (RescueTeam team : teams) {
                 if (team.isAvailable()) {

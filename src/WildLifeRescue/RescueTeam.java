@@ -23,23 +23,23 @@ public class RescueTeam {
                       int MaxCapacity,
                       List<String> Skills) {
         if (TeamID == null || TeamID.trim().isEmpty()) {
-            throw new IllegalArgumentException("Team ID cannot be empty");
+            throw new InvalidInputException("Team ID cannot be empty");
         }
         if (Location == null || Location.trim().isEmpty()) {
-            throw new IllegalArgumentException("Location cannot be empty");
+            throw new InvalidInputException("Location cannot be empty");
         }
         if (Status == null) {
-            throw new IllegalArgumentException("Status cannot be empty");
+            throw new InvalidInputException("Status cannot be empty");
         }
         if (MaxCapacity <= 0) {
-            throw new IllegalArgumentException("Max capacity must be greater than zero");
+            throw new InvalidInputException("Max capacity must be greater than zero");
         }
         if (Equipments == null || Equipments.isEmpty()) {
-            throw new IllegalArgumentException("Equipments cannot be empty");
+            throw new InvalidInputException("Equipments cannot be empty");
         }
         for (Equipment equipment : Equipments) {
             if (equipment == null) {
-                throw new IllegalArgumentException("Equipment item cannot be null");
+                throw new InvalidInputException("Equipment item cannot be null");
             }
         }
 
@@ -52,7 +52,7 @@ public class RescueTeam {
             String normalized = InputValidator.animalCategory(category);
 
             if (this.AnimalCategories.contains(normalized)) {
-                throw new IllegalArgumentException("Duplicate animal category: " + normalized);
+                throw new InvalidInputException("Duplicate animal category: " + normalized);
             }
             this.AnimalCategories.add(normalized);
         }
@@ -68,7 +68,7 @@ public class RescueTeam {
     private List<String> validateStringList(List<String> items, String fieldName) {
 
         if (items == null || items.isEmpty()) {
-            throw new IllegalArgumentException(fieldName + " cannot be empty.");
+            throw new InvalidInputException(fieldName + " cannot be empty.");
         }
 
         List<String> validated = new ArrayList<>();
@@ -97,7 +97,7 @@ public class RescueTeam {
 
     public boolean HasSkills(List<String> Skills) {
         if (Skills == null) {
-            throw new IllegalArgumentException("Required skills list cannot be null");
+            throw new InvalidInputException("Required skills list cannot be null");
         }
         for (String requiredSkill : Skills) {
             if (requiredSkill == null || requiredSkill.trim().isEmpty()) {
@@ -119,7 +119,7 @@ public class RescueTeam {
 
     public boolean HasEquipment(List<String> RequiredEquipment) {
         if (RequiredEquipment == null) {
-            throw new IllegalArgumentException("Required equipment list cannot be null");
+            throw new InvalidInputException("Required equipment list cannot be null");
         }
         for (String requiredEquip : RequiredEquipment) {
             if (requiredEquip == null || requiredEquip.trim().isEmpty()) {
@@ -141,7 +141,7 @@ public class RescueTeam {
 
     void AddAssignment() {
         if (!isAvailable()) {
-            throw new IllegalStateException("Team is not available for assignment");
+            throw new TeamAssignmentException("Team is not available for assignment");
         }
         CurrentWorkLoad++;
         Status = TeamStatus.OnDuty;
@@ -149,7 +149,7 @@ public class RescueTeam {
 
     void CompleteAssignment() {
         if (CurrentWorkLoad <= 0) {
-            throw new IllegalStateException("No assignments to complete");
+            throw new TeamAssignmentException("No assignments to complete");
         }
         CurrentWorkLoad--;
         if (CurrentWorkLoad == 0 && Status == TeamStatus.OnDuty) {

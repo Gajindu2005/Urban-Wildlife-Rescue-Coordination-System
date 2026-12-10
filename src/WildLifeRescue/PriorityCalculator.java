@@ -2,11 +2,11 @@ package WildLifeRescue;
 
 public class PriorityCalculator {
 
-//Priority= Condition + Whether in immediate danger + No. of animals + (Environmental riskx2)
+    //Priority= Condition + Whether in immediate danger + No. of animals + (Environmental riskx2)
     public int calculateScore(RescueIncident incident) {
 
         if (incident == null) {
-            throw new IllegalArgumentException(
+            throw new InvalidInputException(
                     "Incident cannot be null."
             );
         }
@@ -46,7 +46,7 @@ public class PriorityCalculator {
     public PriorityLevel classifyPriority(int score) {
 
         if (score < 2 || score > 21) {
-            throw new IllegalArgumentException(
+            throw new InvalidInputException(
                     "Priority score must be between 2 and 21."
             );
         }

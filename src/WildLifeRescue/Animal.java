@@ -5,7 +5,7 @@ public abstract class Animal {
 
     protected Animal(AnimalCondition condition){
         if(condition == null){
-            throw new IllegalArgumentException("Condition cannot be empty");
+            throw new InvalidInputException("Condition cannot be empty");
         }
         this.condition = condition;
     }
