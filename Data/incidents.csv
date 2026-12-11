@@ -1,0 +1,7 @@
+incidentId,animalType,condition,reporterContact,location,numberOfAnimals,immediateDanger,environmentalRisk,requiredSkills,requiredEquipment,priorityScore,priorityLevel,status,assignedTeamId
+"INC001","Bird","INJURED","reporter@example.com","Colombo","2","true","3","Climbing","Ladder","18","Critical","Resolved","RT001"
+"INC002","Bird","TRAPPED","reporter@example.com","Colombo","1","true","1","Climbing","Ladder","12","High","Assigned","RT001"
+"INC003","Reptile","TRAPPED","reporter@example.com","Dehiwala","1","true","2","Animal Handling","Rescue Net","14","High","InProgress","RT002"
+"INC004","Bird","INJURED","reporter@example.com","Colombo","3","true","3","Climbing","Ladder","19","Critical","Pending",""
+"INC005","Mammal","ABANDONED","reporter@example.com","Maharagama","1","false","0","First Aid","Animal Carrier","2","Low","Pending",""
+"INC006","Reptile","DISPLACED","reporter@example.com","Dehiwala","2","false","1","Animal Handling","Rescue Net","6","Medium","Pending",""

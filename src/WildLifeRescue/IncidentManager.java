@@ -73,7 +73,7 @@ public class IncidentManager {
                 incidentsDirty = false;
             }
         } catch (IOException | IllegalArgumentException e) {
-            throw new WildlifeRescueException(
+            throw new WildLifeRescueException(
                     "Change exists in memory but could not be saved. " +
                             "Retry saveData() before making more changes: " + e.getMessage(), e);
         }
@@ -81,7 +81,7 @@ public class IncidentManager {
 
     private void ensureSaved() {
         if (teamsDirty || incidentsDirty) {
-            throw new WildlifeRescueException("Unsaved changes exist. Retry saveData() first.");
+            throw new WildLifeRescueException("Unsaved changes exist. Retry saveData() first.");
         }
     }
 
@@ -127,17 +127,17 @@ public class IncidentManager {
         }
 
         if (incident.getIncidentId() != null) {
-            throw new WildlifeRescueException("Incident has already been registered or has an ID.");
+            throw new WildLifeRescueException("Incident has already been registered or has an ID.");
         }
 
         if (incident.getStatus() != IncidentStatus.Pending) {
-            throw new WildlifeRescueException("New incidents must be pending assignment.");
+            throw new WildLifeRescueException("New incidents must be pending assignment.");
         }
     }
 
     private String generateIncidentId() {
         if (nextIncidentNumber == Integer.MAX_VALUE) {
-            throw new WildlifeRescueException("Incident ID limit reached.");
+            throw new WildLifeRescueException("Incident ID limit reached.");
         }
         String id = String.format(Locale.ROOT, "INC%03d", nextIncidentNumber);
         nextIncidentNumber++;

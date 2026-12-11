@@ -96,7 +96,7 @@ public class RescueIncident {
         }
 
         if (incidentId != null) {
-            throw new WildlifeRescueException(
+            throw new WildLifeRescueException(
                     "Incident ID cannot be changed."
             );
         }
@@ -162,7 +162,7 @@ public class RescueIncident {
 
         } else {
 
-            throw new WildlifeRescueException(
+            throw new WildLifeRescueException(
                     "Invalid incident status transition."
             );
         }

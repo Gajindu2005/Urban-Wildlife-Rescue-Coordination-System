@@ -1,0 +1,4 @@
+teamId,members,animalCategories,equipment,location,operationalStatus,maxCapacity,skills
+"RT001","Demo Member A|Demo Member B","Bird","Ladder","Colombo","Available","2","Climbing"
+"RT002","Demo Member C","Reptile","Rescue Net","Dehiwala","Available","1","Animal Handling"
+"RT003","Demo Member D","Mammal","Animal Carrier","Maharagama","Unavailable","1","First Aid"

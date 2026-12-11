@@ -11,8 +11,8 @@ public class Main {
         try {
 
             FileManager files = new FileManager(
-                    "data/teams.csv",
-                    "data/incidents.csv"
+                    "Data/teams.csv",
+                    "Data/incidents.csv"
             );
 
             IncidentManager manager =
