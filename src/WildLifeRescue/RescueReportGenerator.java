@@ -39,7 +39,7 @@ public class RescueReportGenerator {
 
         StringBuilder report = new StringBuilder();
 
-        report.append("=== WILDLIFE RESCUE REPORT ===\n");
+        report.append("WILDLIFE RESCUE REPORT\n");
 
         report.append("Total incidents: ").append(incidents.size()).append("\n");
 

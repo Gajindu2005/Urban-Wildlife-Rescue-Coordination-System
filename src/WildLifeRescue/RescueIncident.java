@@ -25,33 +25,23 @@ public class RescueIncident {
     public RescueIncident(Animal animal, Reporter reporter, String location, int count, boolean danger, int risk, List<String> skills, List<String> equipment) {
 
         if (animal == null) {
-            throw new InvalidInputException(
-                    "Animal information is required."
-            );
+            throw new InvalidInputException("Animal information is required.");
         }
 
         if (reporter == null) {
-            throw new InvalidInputException(
-                    "Reporter information is required."
-            );
+            throw new InvalidInputException("Reporter information is required.");
         }
 
         if (location == null || location.trim().isEmpty()) {
-            throw new InvalidInputException(
-                    "Incident location is required."
-            );
+            throw new InvalidInputException("Incident location is required.");
         }
 
         if (count <= 0) {
-            throw new InvalidInputException(
-                    "Number of animals must be greater than zero."
-            );
+            throw new InvalidInputException("Number of animals must be greater than zero.");
         }
 
         if (risk < 0 || risk > 3) {
-            throw new InvalidInputException(
-                    "Environmental risk must be between 0 and 3."
-            );
+            throw new InvalidInputException("Environmental risk must be between 0 and 3.");
         }
 
         InputValidator.animalCategory(animal.getAnimalType());
@@ -81,7 +71,6 @@ public class RescueIncident {
         List<String> validated = new ArrayList<>();
 
         for (String requirement : requirements) {
-
             validated.add(InputValidator.listItem(requirement, "Requirement"));
         }
         return validated;
@@ -90,15 +79,11 @@ public class RescueIncident {
     void setIncidentId(String id) {
 
         if (id == null || id.trim().isEmpty()) {
-            throw new InvalidInputException(
-                    "Incident ID is required."
-            );
+            throw new InvalidInputException("Incident ID is required.");
         }
 
         if (incidentId != null) {
-            throw new WildLifeRescueException(
-                    "Incident ID cannot be changed."
-            );
+            throw new WildLifeRescueException("Incident ID cannot be changed.");
         }
 
         this.incidentId = id.trim();
@@ -117,20 +102,15 @@ public class RescueIncident {
     void assignTeam(RescueTeam team) {
 
         if (team == null) {
-            throw new InvalidInputException(
-                    "Rescue team is required."
-            );
+            throw new InvalidInputException("Rescue team is required.");
         }
 
         if (status != IncidentStatus.Pending) {
-            throw new TeamAssignmentException(
-                    "Incident is not pending assignment."
-            );
+            throw new TeamAssignmentException("Incident is not pending assignment.");
         }
 
         if (!team.isAvailable()) {
-            throw new TeamAssignmentException(
-                    "Rescue team is not available."
+            throw new TeamAssignmentException("Rescue team is not available."
             );
         }
 

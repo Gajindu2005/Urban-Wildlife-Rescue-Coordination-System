@@ -46,9 +46,7 @@ public class PriorityCalculator {
     public PriorityLevel classifyPriority(int score) {
 
         if (score < 2 || score > 21) {
-            throw new InvalidInputException(
-                    "Priority score must be between 2 and 21."
-            );
+            throw new InvalidInputException("Priority score must be between 2 and 21.");
         }
 
         if (score >= 16) {

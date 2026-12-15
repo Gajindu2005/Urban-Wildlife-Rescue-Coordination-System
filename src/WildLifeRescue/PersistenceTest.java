@@ -8,8 +8,7 @@ import java.util.List;
 public class PersistenceTest {
     public static void main(String[] args) throws IOException {
         Path folder = Files.createTempDirectory("wildlife-persistence-");
-        FileManager files = new FileManager(folder.resolve("teams.csv").toString(),
-                folder.resolve("incidents.csv").toString());
+        FileManager files = new FileManager(folder.resolve("teams.csv").toString(), folder.resolve("incidents.csv").toString());
 
         IncidentManager first = new IncidentManager(files);
         first.registerRescueTeam(new RescueTeam("RT001", List.of("Test Member"),
@@ -21,7 +20,6 @@ public class PersistenceTest {
         System.out.println("Before restart: " + id + " | " + first.viewIncident(id).getStatus());
 
         // Simulate restarting by creating a fresh manager.
-        // Stop using the old manager after this point.
         IncidentManager second = new IncidentManager(files);
         RescueTeam restored = second.findRescueTeam("RT001");
         check(second.viewRescueTeams().size() == 1, "Team not restored");

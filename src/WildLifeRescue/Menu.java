@@ -26,7 +26,7 @@ public class Menu {
     public void run() throws InterruptedException {
         try {
             while (true) {
-                System.out.println("\n---------------- MENU ----------------");
+                System.out.println("\nMENU");
                 System.out.println("1. Report an incident");
                 System.out.println("2. View incident(s)");
                 System.out.println("3. List pending incidents (most urgent first)");
@@ -37,7 +37,6 @@ public class Menu {
                 System.out.println("8. Generate rescue report");
                 System.out.println("9. Concurrency demo");
                 System.out.println("0. Exit");
-                System.out.println("--------------------------------------");
 
                 int choice = readInt("Enter your choice: ", 0, 9);
                 try {
@@ -208,10 +207,8 @@ public class Menu {
         String location = readText("Team location: ");
         int capacity = readInt("Maximum simultaneous incidents: ", 1, Integer.MAX_VALUE);
         List<String> skills = readList("Rescue skills (| separated): ", false);
-        TeamStatus status = readYesNo("Team operational (y/n): ")
-                ? TeamStatus.Available : TeamStatus.Unavailable;
-        coordinator.registerRescueTeam(new RescueTeam(id, members, categories,
-                equipment, location, status, capacity, skills));
+        TeamStatus status = readYesNo("Team operational (y/n): ") ? TeamStatus.Available : TeamStatus.Unavailable;
+        coordinator.registerRescueTeam(new RescueTeam(id, members, categories, equipment, location, status, capacity, skills));
         System.out.println("Team registered: " + id);
     }
 
@@ -222,17 +219,10 @@ public class Menu {
         }
         for (RescueIncident incident : incidents) {
             RescueTeam team = incident.getAssignedTeam();
-            System.out.println("\n" + incident.getIncidentId() + " | "
-                    + incident.getAnimal().getAnimalType() + " | "
-                    + incident.getPriorityLevel() + " (" + incident.getPriorityScore() + ") | "
-                    + incident.getStatus());
-            System.out.println("Condition: " + incident.getAnimal().getCondition()
-                    + " | Location: " + incident.getLocation()
-                    + " | Animals: " + incident.getNumberOfAnimals());
-            System.out.println("Immediate danger: " + incident.isImmediateDanger()
-                    + " | Environmental risk: " + incident.getEnvironmentalRisk());
-            System.out.println("Skills: " + incident.getRequiredSkills()
-                    + " | Equipment: " + incident.getRequiredEquipment());
+            System.out.println("\n" + incident.getIncidentId() + " | " + incident.getAnimal().getAnimalType() + " | " + incident.getPriorityLevel() + " (" + incident.getPriorityScore() + ") | " + incident.getStatus());
+            System.out.println("Condition: " + incident.getAnimal().getCondition() + " | Location: " + incident.getLocation() + " | Animals: " + incident.getNumberOfAnimals());
+            System.out.println("Immediate danger: " + incident.isImmediateDanger() + " | Environmental risk: " + incident.getEnvironmentalRisk());
+            System.out.println("Skills: " + incident.getRequiredSkills() + " | Equipment: " + incident.getRequiredEquipment());
             System.out.println("Reporter contact: " + incident.getReporter().getContactDetails());
             System.out.println("Assigned team: " + (team == null ? "None" : team.getTeamID()));
         }
@@ -244,11 +234,8 @@ public class Menu {
         for (RescueTeam team : teams) {
             List<String> equipment = new ArrayList<>();
             for (Equipment item : team.getEquipments()) equipment.add(item.getEquipmentName());
-            System.out.println("\n" + team.getTeamID() + " | " + team.getLocation()
-                    + " | " + team.getStatus() + " | Workload: "
-                    + team.getCurrentWorkLoad() + "/" + team.getMaxCapacity());
-            System.out.println("Members: " + team.getTeamMembers()
-                    + " | Categories: " + team.getAnimalCategories());
+            System.out.println("\n" + team.getTeamID() + " | " + team.getLocation() + " | " + team.getStatus() + " | Workload: " + team.getCurrentWorkLoad() + "/" + team.getMaxCapacity());
+            System.out.println("Members: " + team.getTeamMembers() + " | Categories: " + team.getAnimalCategories());
             System.out.println("Skills: " + team.getRescueSkills() + " | Equipment: " + equipment);
         }
     }
@@ -295,8 +282,7 @@ public class Menu {
     private void updateStatus(String teamId) {
         String id = readText("Incident ID: ");
         System.out.println("1. InProgress\n2. Resolved");
-        IncidentStatus status = readInt("New status: ", 1, 2) == 1
-                ? IncidentStatus.InProgress : IncidentStatus.Resolved;
+        IncidentStatus status = readInt("New status: ", 1, 2) == 1 ? IncidentStatus.InProgress : IncidentStatus.Resolved;
         if (teamId == null) coordinator.updateIncidentStatus(id, status);
         else manager.updateTeamIncidentStatus(teamId, id, status);
         System.out.println("Incident status updated: " + status);
@@ -333,7 +319,7 @@ public class Menu {
                 int value = Integer.parseInt(readLine(prompt));
                 if (value >= min && value <= max) return value;
             } catch (NumberFormatException e) {
-                // Print the same useful message and retry below.
+                // Ignore and prompt again
             }
             System.out.println("Enter a whole number between " + min + " and " + max + ".");
         }
@@ -365,8 +351,7 @@ public class Menu {
 
     private void printError(Throwable e) {
         System.out.println("Error: " + e.getMessage());
-        if (e instanceof IllegalStateException && e.getMessage() != null
-                && e.getMessage().contains("saveData()")) {
+        if (e instanceof IllegalStateException && e.getMessage() != null && e.getMessage().contains("saveData()")) {
             saveRetryNeeded = true;
         }
     }

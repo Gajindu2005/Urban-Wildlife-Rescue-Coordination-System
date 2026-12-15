@@ -106,8 +106,7 @@ public class IncidentManager {
         return commitIncident(incident, score, level);
     }
 
-    private synchronized String commitIncident(RescueIncident incident,
-                                               int score, PriorityLevel level) {
+    private synchronized String commitIncident(RescueIncident incident, int score, PriorityLevel level) {
         ensureSaved();
         validateIncident(incident);
         if (fileManager != null) {
@@ -229,12 +228,9 @@ public class IncidentManager {
         saveIncidentChanges();
     }
 
-    public synchronized void updateIncidentStatus(
-            String incidentId, IncidentStatus newStatus) {
+    public synchronized void updateIncidentStatus(String incidentId, IncidentStatus newStatus) {
         ensureSaved();
-
         RescueIncident incident = viewIncident(incidentId);
-
         incident.updateStatus(newStatus);
         saveIncidentChanges();
     }
@@ -261,7 +257,7 @@ public class IncidentManager {
         return teamIncidents;
     }
 
-    // Take a stable snapshot, then perform matching outside the manager lock.
+    //perform matching.
     public List<String> searchAvailableTeamIds(String incidentId) {
         RescueIncident incident;
         List<RescueTeam> snapshots = new ArrayList<>();
@@ -273,7 +269,6 @@ public class IncidentManager {
             }
             for (RescueTeam team : teams) {
                 if (team.isAvailable()) {
-                    // A matching-only copy: capacity represents free slots.
                     snapshots.add(new RescueTeam(
                             team.getTeamID(), team.getTeamMembers(),
                             team.getAnimalCategories(), team.getEquipments(),

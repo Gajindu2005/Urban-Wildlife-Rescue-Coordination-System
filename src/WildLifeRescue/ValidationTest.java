@@ -9,35 +9,23 @@ public class ValidationTest {
     private static int passed = 0;
 
     public static void main(String[] args) throws IOException {
-        expect("Blank equipment", IllegalArgumentException.class,
-                () -> new Equipment("   "));
-        expect("Missing contact", IllegalArgumentException.class,
-                () -> new Reporter(" "));
-        expect("Invalid contact line break", IllegalArgumentException.class,
-                () -> new Reporter("test\n@example.com"));
-        expect("Invalid animal category", IllegalArgumentException.class,
-                () -> team("RT001", List.of("Fish"), "Ladder", TeamStatus.Available));
-        expect("Duplicate category", IllegalArgumentException.class,
-                () -> team("RT001", List.of("Bird", "bird"), "Ladder", TeamStatus.Available));
-        expect("Invalid location", IllegalArgumentException.class,
-                () -> incident(" ", 2, 3, List.of("Climbing")));
-        expect("Zero animals", IllegalArgumentException.class,
-                () -> incident("Colombo", 0, 3, List.of("Climbing")));
-        expect("Invalid risk", IllegalArgumentException.class,
-                () -> incident("Colombo", 2, 4, List.of("Climbing")));
-        expect("Invalid list delimiter", IllegalArgumentException.class,
-                () -> incident("Colombo", 2, 3, List.of("Climbing|First Aid")));
-        expect("Invalid priority", IllegalArgumentException.class,
-                () -> new PriorityCalculator().classifyPriority(22));
-        expect("Inconsistent priority", IllegalArgumentException.class,
-                () -> incident("Colombo", 2, 3, List.of("Climbing")).setPriority(18, PriorityLevel.Low));
+        expect("Blank equipment", IllegalArgumentException.class, () -> new Equipment("   "));
+        expect("Missing contact", IllegalArgumentException.class, () -> new Reporter(" "));
+        expect("Invalid contact line break", IllegalArgumentException.class, () -> new Reporter("test\n@example.com"));
+        expect("Invalid animal category", IllegalArgumentException.class, () -> team("RT001", List.of("Fish"), "Ladder", TeamStatus.Available));
+        expect("Duplicate category", IllegalArgumentException.class, () -> team("RT001", List.of("Bird", "bird"), "Ladder", TeamStatus.Available));
+        expect("Invalid location", IllegalArgumentException.class, () -> incident(" ", 2, 3, List.of("Climbing")));
+        expect("Zero animals", IllegalArgumentException.class, () -> incident("Colombo", 0, 3, List.of("Climbing")));
+        expect("Invalid risk", IllegalArgumentException.class, () -> incident("Colombo", 2, 4, List.of("Climbing")));
+        expect("Invalid list delimiter", IllegalArgumentException.class, () -> incident("Colombo", 2, 3, List.of("Climbing|First Aid")));
+        expect("Invalid priority", IllegalArgumentException.class, () -> new PriorityCalculator().classifyPriority(22));
+        expect("Inconsistent priority", IllegalArgumentException.class, () -> incident("Colombo", 2, 3, List.of("Climbing")).setPriority(18, PriorityLevel.Low));
 
         IncidentManager manager = new IncidentManager();
         manager.registerRescueTeam(team("RT001", List.of("bird"), "Ladder", TeamStatus.Available));
         manager.registerRescueTeam(team("RT002", List.of("Bird"), "Net", TeamStatus.Available));
         manager.registerRescueTeam(team("RT003", List.of("Bird"), "Ladder", TeamStatus.Unavailable));
-        expect("Duplicate team ID", IllegalArgumentException.class,
-                () -> manager.registerRescueTeam(team("rt001", List.of("Bird"), "Ladder", TeamStatus.Available)));
+        expect("Duplicate team ID", IllegalArgumentException.class, () -> manager.registerRescueTeam(team("rt001", List.of("Bird"), "Ladder", TeamStatus.Available)));
         String id = manager.reportIncident(incident("Colombo", 2, 3, List.of("Climbing")));
         expect("Missing incident", IllegalArgumentException.class,
                 () -> manager.viewIncident("INC999"));

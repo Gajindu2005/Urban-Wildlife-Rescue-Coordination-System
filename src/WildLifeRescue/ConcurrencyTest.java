@@ -36,8 +36,7 @@ public class ConcurrencyTest {
                 ids.add(id);
                 check(unique.add(id), "Duplicate ID: " + id);
                 int expectedScore = i % 2 == 0 ? 18 : 2;
-                check(manager.viewIncident(id).getPriorityScore() == expectedScore,
-                        "Incorrect priority for " + id);
+                check(manager.viewIncident(id).getPriorityScore() == expectedScore, "Incorrect priority for " + id);
             }
             check(manager.viewIncidents().size() == 12, "Missing incidents");
             System.out.println("Reports registered: " + ids.size());
@@ -49,8 +48,7 @@ public class ConcurrencyTest {
                 searches.add(processor.searchTeams(id));
             }
             for (Future<List<String>> search : searches) {
-                check(search.get(15, TimeUnit.SECONDS).equals(List.of("RT001")),
-                        "Unexpected matching result");
+                check(search.get(15, TimeUnit.SECONDS).equals(List.of("RT001")), "Unexpected matching result");
             }
             System.out.println("Team searches passed: " + searches.size());
 
@@ -64,8 +62,7 @@ public class ConcurrencyTest {
                     attempt.get(15, TimeUnit.SECONDS);
                     successful++;
                 } catch (ExecutionException e) {
-                    if (!(e.getCause() instanceof IllegalStateException)
-                            || !"Selected team is not suitable or available.".equals(e.getCause().getMessage())) {
+                    if (!(e.getCause() instanceof IllegalStateException) || !"Selected team is not suitable or available.".equals(e.getCause().getMessage())) {
                         throw e;
                     }
                     rejected++;
@@ -78,8 +75,7 @@ public class ConcurrencyTest {
             check(assigned == 1, "Wrong number of assigned incidents");
             String waitingId = manager.viewIncident(ids.get(0)).getStatus() == IncidentStatus.Pending
                     ? ids.get(0) : ids.get(1);
-            check(processor.searchTeams(waitingId).get(15, TimeUnit.SECONDS).isEmpty(),
-                    "Full team returned by search");
+            check(processor.searchTeams(waitingId).get(15, TimeUnit.SECONDS).isEmpty(), "Full team returned by search");
             System.out.println("Successful assignments: " + successful);
             System.out.println("Rejected assignments: " + rejected);
             System.out.println("Final team workload: 1");
